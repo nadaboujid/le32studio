@@ -17,7 +17,13 @@ const ETATS = { attente: "À valider", confirmee: "Confirmée", honoree: "Venue"
 
 let D = { rdv: {}, reglages: null }, pret = false;
 const R = () => ({ ...REGLAGES, ...(D.reglages || {}) });
-const presta = () => CATALOGUE.map(c => ({ ...c, items: c.items.map(i => ({ ...i, ...(R().prestations[i.id] || {}) })) }));
+// Carte de départ (catalogue.js), plus les prestations ajoutées dans le backoffice (r.ajouts), avec leurs modifications (r.prestations)
+function carte(r) {
+  const l = CATALOGUE.map(c => ({ cat: c.cat, items: [...c.items] }));
+  for (const a of r.ajouts || []) { let c = l.find(x => x.cat.toLowerCase() === a.cat.toLowerCase()); if (!c) l.push(c = { cat: a.cat, items: [] }); c.items.push(a); }
+  return l.map(c => ({ ...c, items: c.items.map(i => ({ ...i, ...(r.prestations[i.id] || {}) })) }));
+}
+const presta = () => carte(R());
 const parId = () => Object.fromEntries(presta().flatMap(c => c.items).map(i => [i.id, i]));
 const rdvs = () => Object.values(D.rdv);
 
