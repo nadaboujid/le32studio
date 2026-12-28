@@ -67,7 +67,7 @@ function formulaire(r) {
 $("#dlg").addEventListener("input", e => { if (!F) return; if (e.target.id === "r-duree") F.dureeMain = true; if (e.target.id === "r-total") F.totalMain = true; F.force = false; if ($("#r-err")) $("#r-err").textContent = ""; });
 $("#dlg").addEventListener("click", async e => {
   const t = e.target, g = s => t.closest(s);
-  if (t === $("#dlg") && !$("#f-rdv")) return $("#dlg").close();
+  if (t === $("#dlg") && !$("#dlg form")) return $("#dlg").close();
   if (g("[data-fermer]")) return $("#dlg").close();
   if (g("[data-etat]")) return decider(g("[data-etat]").dataset.id, g("[data-etat]").dataset.etat);
   if (g("[data-editer]")) return formulaire(D.rdv[g("[data-editer]").dataset.editer]);
@@ -76,6 +76,7 @@ $("#dlg").addEventListener("click", async e => {
 });
 $("#dlg").addEventListener("close", () => { F = null; });
 $("#dlg").addEventListener("submit", async e => {
+  if (e.target.id !== "f-rdv") return;
   e.preventDefault(); const v = i => $("#r-" + i)?.value.trim() ?? "", err = t => { $("#r-err").textContent = t; };
   const debut = versMin(v("heure")), d = +v("duree"), b = F.base, c = calcul(F.sel);
   if (!F.bloc && !v("prenom") && !v("nom")) return err("Indiquez le prénom ou le nom de la cliente.");
@@ -122,7 +123,8 @@ function dessinerReg() {
   <div class="rl" style="margin-top:14px"><label for="g-o">Ouverture<input id="g-o" type="time" value="${hInput(G.ouverture)}"></label><label for="g-f">Fermeture<input id="g-f" type="time" value="${hInput(G.fermeture)}"></label></div></section>
   <section><h2>Fermetures exceptionnelles</h2>${G.fermetures.map((f, i) => `<div class="eq"><span style="flex:1;align-self:center">${maj(dit(f, { weekday: "long", day: "numeric", month: "long", year: "numeric" }))}</span><button type="button" class="b2" data-rf="${i}">Retirer</button></div>`).join("")}<div class="rl"><label for="g-d">Date<input id="g-d" type="date"></label><button type="button" class="b2" id="g-af">Ajouter la date</button></div></section>
   <section><h2>Praticiennes</h2><p class="aide" style="margin:0 0 12px">Le nombre de praticiennes fixe le nombre de clientes reçues en même temps.</p>${G.equipe.map((p, i) => `<div class="eq"><input data-eq="${i}" aria-label="Nom de la praticienne" maxlength="40" value="${esc(p.nom)}">${G.equipe.length > 1 ? `<button type="button" class="b2" data-re="${i}">Retirer</button>` : ""}</div>`).join("")}<button type="button" class="b2" id="g-ae">Ajouter une praticienne</button></section>
-  <section><h2>Prestations</h2><div class="tp t"><span></span><span>En ligne</span><span>Durée (min)</span><span>Prix normal</span><span>Prix actuel</span></div>${CATALOGUE.flatMap(c => c.items).map(i => ({ ...i, ...(G.prestations[i.id] || {}) })).map(i => `<div class="tp"><input type="checkbox" data-s="${i.id}" data-k="off" ${i.off ? "" : "checked"} aria-label="${esc(i.nom)} proposée en ligne"><span>${esc(i.nom)}</span>${[["duree", "durée"], ["ancien", "prix normal"], ["prix", "prix actuel"]].map(([k, t]) => `<input type="number" inputmode="numeric" min="0" data-s="${i.id}" data-k="${k}" value="${i[k] || ""}" aria-label="${esc(i.nom)}, ${t}">`).join("")}</div>`).join("")}</section>
+  <section><div class="ph"><h2>Prestations</h2><button type="button" class="b1" id="g-ap">Ajouter une prestation</button></div>
+  ${carte(G).map(c => { const l = c.items.filter(i => !i.supprime); return l.length ? `<h3 class="tc">${esc(c.cat)}</h3><div class="tp t"><span></span><span>En ligne</span><span>Durée (min)</span><span>Prix normal</span><span>Prix actuel</span></div>${l.map(i => `<div class="tp"><input type="checkbox" data-s="${esc(i.id)}" data-k="off" ${i.off ? "" : "checked"} aria-label="${esc(i.nom)} proposée en ligne"><span class="tn"><input data-s="${esc(i.id)}" data-k="nom" maxlength="80" value="${esc(i.nom)}" aria-label="Nom de la prestation">${i.ajout ? `<button type="button" data-rp="${esc(i.id)}">Supprimer</button>` : ""}</span>${[["duree", "durée"], ["ancien", "prix normal"], ["prix", "prix actuel"]].map(([k, t]) => `<input type="number" inputmode="numeric" min="0" data-s="${esc(i.id)}" data-k="${k}" value="${i[k] || ""}" aria-label="${esc(i.nom)}, ${t}">`).join("")}</div>`).join("")}` : ""; }).join("")}</section>
   <div class="enr"><button class="b1">Enregistrer les réglages</button><p id="g-err" class="err" role="alert"></p></div></form>`;
 }
 $("#o-reglages").addEventListener("input", e => {
@@ -130,7 +132,7 @@ $("#o-reglages").addEventListener("input", e => {
   if (t.dataset.jo) { const j = +t.dataset.jo; G.jours = t.checked ? [...G.jours, j] : G.jours.filter(x => x !== j); }
   else if (t.id === "g-o") G.ouverture = versMin(t.value); else if (t.id === "g-f") G.fermeture = versMin(t.value);
   else if (t.dataset.eq) G.equipe[t.dataset.eq].nom = t.value;
-  else if (t.dataset.s) (G.prestations[t.dataset.s] ??= {})[t.dataset.k] = t.dataset.k === "off" ? !t.checked : Math.max(0, Math.round(+t.value) || 0);
+  else if (t.dataset.s) (G.prestations[t.dataset.s] ??= {})[t.dataset.k] = t.dataset.k === "off" ? !t.checked : t.dataset.k === "nom" ? t.value : Math.max(0, Math.round(+t.value) || 0);
 });
 $("#o-reglages").onclick = e => {
   const g = s => e.target.closest(s);
@@ -138,6 +140,16 @@ $("#o-reglages").onclick = e => {
   else if (g("#g-af")) { const d = $("#g-d").value; if (!d) return; G.fermetures = [...new Set([...G.fermetures, d])].sort(); }
   else if (g("[data-re]")) { const p = G.equipe[g("[data-re]").dataset.re], n = maintenant().jour, k = rdvs().filter(r => r.praticienne === p.id && r.jour >= n && ["attente", "confirmee"].includes(r.etat)).length;
     if (k) { $("#g-err").textContent = `${p.nom} a encore ${k} rendez-vous à venir. Déplacez-les d'abord.`; return toast("Retrait impossible : rendez-vous à venir"); } G.equipe.splice(G.equipe.indexOf(p), 1); }
+  else if (g("#g-ap")) return nouvellePresta();
+  else if (g("[data-rp]")) {
+    const b = g("[data-rp]"), id = b.dataset.rp;
+    if (!b.dataset.sur) { b.dataset.sur = 1; b.textContent = "Confirmer la suppression"; return; }
+    // Gardée mais masquée : les anciennes réservations affichent encore son nom
+    const f = x => { x.ajouts = (x.ajouts || []).map(a => a.id === id ? { ...a, supprime: true } : a); (x.prestations[id] ??= {}).off = true; return x; };
+    b.disabled = true;
+    tenter(() => Store.studio.reglages(f(structuredClone(R()))), "Prestation supprimée").then(ok => { if (ok) { f(G); dessinerReg(); } else b.disabled = false; });
+    return;
+  }
   else if (g("#g-ae")) G.equipe.push({ id: "p" + nouvelId(), nom: "Praticienne " + (G.equipe.length + 1) });
   else return;
   sale = true; dessinerReg();
@@ -146,10 +158,42 @@ $("#o-reglages").addEventListener("submit", async e => {
   e.preventDefault(); const err = t => { $("#g-err").textContent = t; };
   if (!(G.fermeture > G.ouverture)) return err("L'heure de fermeture doit suivre l'ouverture.");
   if (G.equipe.some(p => !p.nom.trim())) return err("Donnez un nom à chaque praticienne.");
-  const vide = CATALOGUE.flatMap(c => c.items).find(i => { const x = { ...i, ...(G.prestations[i.id] || {}) }; return !x.off && !(x.duree >= 5); });
+  const l = carte(G).flatMap(c => c.items).filter(i => !i.supprime);
+  if (l.some(i => !i.nom.trim())) return err("Donnez un nom à chaque prestation.");
+  const vide = l.find(i => !i.off && !(i.duree >= 5));
   if (vide) return err(`Indiquez la durée de « ${vide.nom} ».`);
   if (await tenter(() => Store.studio.reglages(structuredClone(G)), "Réglages enregistrés")) sale = false;
 });
+
+function nouvellePresta() {
+  boite(entete("Ajouter une prestation") + `<form id="f-presta" novalidate>
+    <label for="p-nom" class="large">Nom<input id="p-nom" maxlength="80" placeholder="Pose capsules"></label>
+    <label for="p-cat" class="large">Catégorie<select id="p-cat">${carte(R()).map(c => `<option>${esc(c.cat)}</option>`).join("")}<option value="">Nouvelle catégorie…</option></select></label>
+    <label for="p-ncat" class="large" hidden>Nom de la nouvelle catégorie<input id="p-ncat" maxlength="60"></label>
+    <label for="p-duree">Durée (min)<input id="p-duree" type="number" inputmode="numeric" min="5" step="5"></label>
+    <label for="p-prix">Prix actuel (DH)<input id="p-prix" type="number" inputmode="numeric" min="0"></label>
+    <label for="p-ancien" class="large">Prix normal, affiché barré (facultatif)<input id="p-ancien" type="number" inputmode="numeric" min="0"></label>
+    <label for="p-g" class="large">La cliente peut la combiner avec<select id="p-g"><option value="">Toutes les autres prestations</option><option value="mains">Tout, sauf une autre manucure ou pose</option><option value="pieds">Tout, sauf une autre pédicure</option></select></label>
+    <label for="p-ongle" class="large case"><input id="p-ongle" type="checkbox">Prix et durée par ongle, la cliente choisit le nombre d'ongles</label>
+    <p id="p-err" class="err" role="alert"></p><div class="act"><button class="b1" id="p-ok">Ajouter la prestation</button><button type="button" class="b2" data-fermer>Fermer</button></div></form>`);
+  $("#p-cat").onchange = e => { $("#p-ncat").parentNode.hidden = !!e.target.value; };
+  $("#f-presta").onsubmit = async e => {
+    e.preventDefault(); e.stopPropagation();
+    const v = i => $("#p-" + i).value.trim(), err = t => { $("#p-err").textContent = t; }, cat = v("cat") || v("ncat"), ongle = $("#p-ongle").checked;
+    if (!v("nom")) return err("Indiquez le nom de la prestation.");
+    if (!cat) return err("Indiquez le nom de la nouvelle catégorie.");
+    if (carte(R()).some(c => c.items.some(i => !i.supprime && i.nom.trim().toLowerCase() === v("nom").toLowerCase()))) return err("Une prestation porte déjà ce nom.");
+    if (!(+v("duree") >= 5 && +v("duree") <= 600)) return err("Indiquez une durée d'au moins 5 minutes.");
+    if (v("prix") === "" || !(+v("prix") >= 0)) return err("Indiquez le prix.");
+    const a = { id: "a" + nouvelId(), ajout: true, cat, nom: v("nom"), duree: Math.round(+v("duree")), prix: Math.round(+v("prix")), ancien: Math.max(0, Math.round(+v("ancien"))) || 0 };
+    if (v("g")) a.g = v("g"); if (ongle) { a.max = 10; a.detail = "Prix par ongle"; }
+    $("#p-ok").disabled = true;
+    // Enregistrée tout de suite, sans toucher aux autres réglages en cours de modification
+    const f = x => { x.ajouts = [...(x.ajouts || []), a]; return x; };
+    if (await tenter(() => Store.studio.reglages(f(structuredClone(R()))), "Prestation ajoutée")) { if (!(G.ajouts || []).some(x => x.id === a.id)) f(G); dessinerReg(); $("#dlg").close(); }
+    else if ($("#p-ok")) $("#p-ok").disabled = false;
+  };
+}
 
 /* Connexion */
 let entree = false;
